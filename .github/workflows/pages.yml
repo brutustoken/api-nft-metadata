@@ -1,0 +1,49 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Set metadata base URL
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          DEFAULT_URL="https://brutustoken.github.io/api-nft-metadata"
+          BASE_URL="${BASE_URL%/}"
+          if [ -n "$BASE_URL" ] && [ "$BASE_URL" != "$DEFAULT_URL" ]; then
+            find public -name '*.json' -print0 | xargs -0 sed -i "s|${DEFAULT_URL}|${BASE_URL}|g"
+          fi
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
